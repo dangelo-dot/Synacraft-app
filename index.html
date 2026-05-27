@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Synacraft">
+<meta name="theme-color" content="#060610">
+<title>Synacraft</title>
+<link rel="manifest" href="manifest.json">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060610;--card:#0f0f1a;--border:#1c1c2e;
+  --green:#00e676;--red:#ff4560;--amber:#ffab00;
+  --blue:#5c9eff;--purple:#a78bfa;--text:#f0f0f5;--muted:#55556a;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;-webkit-tap-highlight-color:transparent;}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+/* HEADER */
+.hdr{background:linear-gradient(135deg,#0f0f1e,#1a0a2e);padding:env(safe-area-inset-top,16px) 20px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+.hdr-title{font-size:22px;font-weight:800;letter-spacing:-1px}
+.hdr-sub{font-size:11px;color:#666;margin-top:2px;letter-spacing:.5px}
+.save-pill{font-size:10px;color:var(--purple);background:#1a0a2e;border:1px solid #4c1d95;border-radius:20px;padding:3px 10px;opacity:0;transition:opacity .3s}
+.save-pill.show{opacity:1}
+
+/* TABS */
+.tabs{display:flex;background:#0a0a18;border-bottom:1px solid var(--border);flex-shrink:0;}
+.tab{flex:1;padding:12px 0;background:none;border:none;border-bottom:2px solid transparent;color:#555;font-size:12px;font-weight:600;cursor:pointer;letter-spacing:.5px;font-family:'Syne',sans-serif;transition:all .2s;}
+.tab.active{color:var(--purple);border-bottom-color:var(--purple);}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch;}
+.panel{display:none}.panel.active{display:block}
+
+/* SUMMARY STRIP */
+.summary-row{display:flex;gap:8px;margin-bottom:14px;}
+.sum-card{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 8px;border-top:3px solid;text-align:center;cursor:pointer;}
+.sum-label{font-size:9px;color:#555;margin-bottom:4px;letter-spacing:.5px}
+.sum-amount{font-size:16px;font-weight:800;letter-spacing:-.5px}
+.sum-net{font-size:9px;color:#333;margin-top:2px}
+
+/* MONTH CARD */
+.month-card{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;}
+.month-hdr{width:100%;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:none;border:none;color:var(--text);cursor:pointer;font-family:'Syne',sans-serif;}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.month-title{font-size:14px;font-weight:700;margin-left:10px}
+.net-badge{font-size:12px;font-weight:800;padding:3px 10px;border-radius:20px;font-family:'Space Mono',monospace;}
+.month-body{padding:0 16px 16px;border-top:1px solid var(--border);}
+
+/* BA ROW */
+.ba-row{display:flex;gap:10px;padding:14px 0 10px}
+.ba-col{flex:1}
+.ba-lbl{font-size:9px;color:#555;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:4px;font-family:'Space Mono',monospace;}
+.ba-amt{font-size:22px;font-weight:800;letter-spacing:-1px;margin-bottom:6px}
+.ba-track{height:4px;background:#1a1a2e;border-radius:99px;overflow:hidden}
+.ba-fill{height:100%;border-radius:99px;transition:width .8s cubic-bezier(.22,1,.36,1)}
+
+/* ITEMS */
+.sec{margin-top:12px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sec-lbl{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;font-family:'Space Mono',monospace;}
+.add-btn{background:#1a1a2e;border:1px solid #2a2a40;color:#888;border-radius:6px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;line-height:1;}
+.line-item{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.name-input{flex:1;background:#0a0a18;border:1px solid var(--border);color:#ddd;border-radius:7px;padding:7px 10px;font-size:12px;outline:none;font-family:'Syne',sans-serif;}
+.amt-wrap{display:flex;align-items:center;background:#0a0a18;border:1px solid var(--border);border-radius:7px;padding:0 8px}
+.currency{color:#555;font-size:12px}
+.amt-input{width:64px;background:none;border:none;color:#ddd;font-size:12px;padding:7px 4px;outline:none;text-align:right;font-family:'Space Mono',monospace;}
+.trash-btn{background:none;border:none;color:#333;cursor:pointer;padding:4px;font-size:16px;line-height:1;}
+.trash-btn:hover{color:var(--red)}
+.empty-note{color:#444;font-size:12px;padding:8px 0;font-style:italic}
+.add-month-btn{width:100%;margin-top:8px;padding:12px;background:var(--card);border:1px dashed #2a2a40;color:#555;border-radius:12px;cursor:pointer;font-size:13px;font-family:'Syne',sans-serif;}
+
+/* PLANNER */
+.planner-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 16px;margin-bottom:12px}
+.planner-title{font-size:15px;font-weight:700;margin-bottom:4px}
+.planner-sub{font-size:11px;color:#555;margin-bottom:14px}
+.planner-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d0d1a}
+.planner-lbl{font-size:13px;color:#aaa}
+.planner-input-wrap{display:flex;align-items:center;gap:4px}
+.planner-input{width:80px;background:#0a0a18;border:1px solid var(--border);color:#fff;border-radius:7px;padding:6px 8px;font-size:13px;text-align:right;outline:none;font-family:'Space Mono',monospace;}
+.unit{color:#555;font-size:11px}
+
+/* BREAK EVEN */
+.be-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #0d0d1a}
+.be-days{font-size:13px;font-weight:700;color:#ddd}
+.be-spend{font-size:11px;color:#555;margin-top:2px}
+.be-clients{font-size:13px;font-weight:700;color:var(--purple)}
+.be-rev{font-size:11px;color:#555;margin-top:2px;text-align:right}
+
+/* QUESTIONS */
+.q-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #120a1e;align-items:flex-start}
+.q-num{color:var(--purple);font-family:'Space Mono',monospace;font-size:10px;min-width:18px;padding-top:2px}
+
+/* SCENARIOS */
+.scen-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #0d0d1a}
+.scen-sales{font-size:14px;font-weight:700}
+.scen-detail{font-size:11px;color:#555;margin-top:2px}
+.scen-amt{font-size:16px;font-weight:800;font-family:'Space Mono',monospace;padding:4px 12px;border-radius:20px}
+
+/* BAR CHART */
+.bar-chart-row{margin-bottom:16px}
+.bar-chart-labels{display:flex;justify-content:space-between;margin-bottom:5px}
+.bar-chart-name{font-size:13px;color:#aaa}
+.bar-chart-val{font-size:13px;font-family:'Space Mono',monospace;font-weight:700}
+.bar-track{background:#1a1a2e;border-radius:99px;height:8px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;transition:width .8s cubic-bezier(.22,1,.36,1)}
+
+.chevron{font-size:14px;color:#555;margin-left:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div>
+      <div class="hdr-title">Synacraft</div>
+      <div class="hdr-sub">Finance & Business Planner</div>
+    </div>
+    <div class="save-pill" id="savePill">Saved ✓</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('cashflow')">Cash Flow</button>
+    <button class="tab" onclick="switchTab('planner')">Planner</button>
+    <button class="tab" onclick="switchTab('scenarios')">Scenarios</button>
+  </div>
+
+  <div class="content">
+    <!-- CASH FLOW -->
+    <div class="panel active" id="panel-cashflow">
+      <div class="summary-row" id="summaryRow"></div>
+      <div id="monthsContainer"></div>
+      <button class="add-month-btn" onclick="addMonth()">+ Add Month</button>
+    </div>
+
+    <!-- PLANNER -->
+    <div class="panel" id="panel-planner">
+      <div class="planner-card">
+        <div class="planner-title">Synacraft Business</div>
+        <div class="planner-sub">Adjust your ad & sales model</div>
+        <div class="planner-row">
+          <span class="planner-lbl">Ad spend per day</span>
+          <div class="planner-input-wrap">
+            <span class="currency">£</span>
+            <input class="planner-input" type="number" id="adSpend" onchange="updatePlanner()">
+            <span class="unit">/day</span>
+          </div>
+        </div>
+        <div class="planner-row">
+          <span class="planner-lbl">Client value</span>
+          <div class="planner-input-wrap">
+            <span class="currency">£</span>
+            <input class="planner-input" type="number" id="clientValue" onchange="updatePlanner()">
+          </div>
+        </div>
+        <div class="planner-row">
+          <span class="planner-lbl">Agency cut</span>
+          <div class="planner-input-wrap">
+            <input class="planner-input" type="number" id="agencyCut" onchange="updatePlanner()">
+            <span class="unit">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="planner-card" id="beCard">
+        <div class="planner-title">Break-even Calculator</div>
+        <div id="beRows"></div>
+      </div>
+
+      <div class="planner-card" style="border-color:#4c1d95">
+        <div class="planner-title" style="color:var(--purple)">🕛 12:00 Meeting — Ask These</div>
+        <div class="q-item"><span class="q-num">01</span><span style="color:#ccc;font-size:13px">What exact % cut per sale?</span></div>
+        <div class="q-item"><span class="q-num">02</span><span style="color:#ccc;font-size:13px">Cut from gross or after ad spend?</span></div>
+        <div class="q-item"><span class="q-num">03</span><span style="color:#ccc;font-size:13px">Can I pause £30/day anytime?</span></div>
+        <div class="q-item"><span class="q-num">04</span><span style="color:#ccc;font-size:13px">Days from ads starting → first meeting?</span></div>
+        <div class="q-item"><span class="q-num">05</span><span style="color:#ccc;font-size:13px">Can meetings work around Ecuador (July)?</span></div>
+      </div>
+    </div>
+
+    <!-- SCENARIOS -->
+    <div class="panel" id="panel-scenarios">
+      <div class="planner-card">
+        <div class="planner-title">July Sales Scenarios</div>
+        <div class="planner-sub">Based on your July base + costs</div>
+        <div id="scenRows"></div>
+      </div>
+      <div class="planner-card">
+        <div class="planner-title">Monthly Net Overview</div>
+        <div id="barChart"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'synacraft_v2';
+let uid = Date.now();
+const newId = () => ++uid;
+
+const DEFAULT = {
+  months: [
+    { id:'may', label:'Late May', color:'#f59e0b',
+      income:[{id:1,name:'Salary (late start)',amount:500},{id:2,name:'Website client',amount:200}],
+      costs:[{id:1,name:'Ecuador flight',amount:400}] },
+    { id:'jun', label:'June', color:'#10b981',
+      income:[{id:1,name:'Full salary',amount:2000}],
+      costs:[{id:1,name:'Loan repayment',amount:1000}] },
+    { id:'jul', label:'July', color:'#8b5cf6',
+      income:[{id:1,name:'End-of-month pay',amount:1350}],
+      costs:[{id:1,name:'Ecuador hotel',amount:400},{id:2,name:'Ad spend (7 days)',amount:210},{id:3,name:'Agency cut (~25%)',amount:225}] },
+  ],
+  adSpend:30, clientValue:900, agencyCut:25,
+  expanded:'may'
+};
+
+let D = JSON.parse(localStorage.getItem(KEY) || 'null') || DEFAULT;
+
+const fmt = n => '£' + Math.abs(n).toLocaleString('en-GB');
+const totalIn  = m => m.income.reduce((s,i)=>s+i.amount,0);
+const totalOut = m => m.costs.reduce((s,i)=>s+i.amount,0);
+const net      = m => totalIn(m) - totalOut(m);
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(D));
+  const p = document.getElementById('savePill');
+  p.classList.add('show');
+  setTimeout(()=>p.classList.remove('show'), 1500);
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((b,i)=>{
+    b.classList.toggle('active', ['cashflow','planner','scenarios'][i]===t);
+  });
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+  if(t==='planner') renderPlanner();
+  if(t==='scenarios') renderScenarios();
+}
+
+// ── CASH FLOW ─────────────────────────────────────────────────────────────
+function renderCashFlow() {
+  renderSummary();
+  renderMonths();
+}
+
+function renderSummary() {
+  const el = document.getElementById('summaryRow');
+  el.innerHTML = D.months.map(m => {
+    const n = net(m);
+    const col = n>=0 ? 'var(--green)' : 'var(--red)';
+    return `<div class="sum-card" style="border-top-color:${m.color}" onclick="toggleMonth('${m.id}')">
+      <div class="sum-label">${m.label}</div>
+      <div class="sum-amount" style="color:${col}">${fmt(n)}</div>
+      <div class="sum-net">net</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleMonth(id) {
+  D.expanded = D.expanded === id ? null : id;
+  save();
+  renderMonths();
+}
+
+function renderMonths() {
+  const el = document.getElementById('monthsContainer');
+  el.innerHTML = D.months.map(m => {
+    const isOpen = D.expanded === m.id;
+    const n = net(m);
+    const nCol = n>=0 ? 'var(--green)' : 'var(--red)';
+    const nBg  = n>=0 ? '#052e16' : '#1f0a10';
+    const inPct = 100;
+    const outPct = Math.min(100, totalIn(m)>0 ? (totalOut(m)/totalIn(m))*100 : 0);
+
+    let body = '';
+    if(isOpen) {
+      const incomeItems = m.income.map(item => `
+        <div class="line-item">
+          <input class="name-input" value="${esc(item.name)}" placeholder="Description"
+            oninput="updateItem('${m.id}','income',${item.id},'name',this.value)">
+          <div class="amt-wrap"><span class="currency">£</span>
+            <input class="amt-input" type="number" value="${item.amount}"
+              oninput="updateItem('${m.id}','income',${item.id},'amount',this.value)">
+          </div>
+          <button class="trash-btn" onclick="removeItem('${m.id}','income',${item.id})">🗑</button>
+        </div>`).join('');
+
+      const costItems = m.costs.length ? m.costs.map(item => `
+        <div class="line-item">
+          <input class="name-input" value="${esc(item.name)}" placeholder="Description"
+            oninput="updateItem('${m.id}','costs',${item.id},'name',this.value)">
+          <div class="amt-wrap"><span class="currency">£</span>
+            <input class="amt-input" type="number" value="${item.amount}"
+              oninput="updateItem('${m.id}','costs',${item.id},'amount',this.value)">
+          </div>
+          <button class="trash-btn" onclick="removeItem('${m.id}','costs',${item.id})">🗑</button>
+        </div>`).join('') : '<div class="empty-note">No costs this month</div>';
+
+      body = `<div class="month-body">
+        <div class="ba-row">
+          <div class="ba-col">
+            <div class="ba-lbl">In</div>
+            <div class="ba-amt" style="color:var(--green)">${fmt(totalIn(m))}</div>
+            <div class="ba-track"><div class="ba-fill" style="width:100%;background:var(--green)"></div></div>
+          </div>
+          <div class="ba-col">
+            <div class="ba-lbl">Out</div>
+            <div class="ba-amt" style="color:var(--red)">${fmt(totalOut(m))}</div>
+            <div class="ba-track"><div class="ba-fill" style="width:${outPct}%;background:var(--red)"></div></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-lbl" style="color:var(--green)">Income</span>
+            <button class="add-btn" onclick="addItem('${m.id}','income')">+</button>
+          </div>
+          ${incomeItems}
+        </div>
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-lbl" style="color:var(--red)">Costs</span>
+            <button class="add-btn" onclick="addItem('${m.id}','costs')">+</button>
+          </div>
+          ${costItems}
+        </div>
+      </div>`;
+    }
+
+    return `<div class="month-card">
+      <button class="month-hdr" onclick="toggleMonth('${m.id}')">
+        <div style="display:flex;align-items:center">
+          <div class="dot" style="background:${m.color}"></div>
+          <span class="month-title">${esc(m.label)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="net-badge" style="color:${nCol};background:${nBg}">${n>=0?'+':''}${fmt(n)}</span>
+          <span class="chevron">${isOpen?'▲':'▼'}</span>
+        </div>
+      </button>
+      ${body}
+    </div>`;
+  }).join('');
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+function updateItem(mId, type, itemId, field, val) {
+  const m = D.months.find(x=>x.id===mId);
+  const item = m[type].find(i=>i.id===itemId);
+  item[field] = field==='amount' ? (parseFloat(val)||0) : val;
+  save();
+  renderSummary();
+}
+
+function addItem(mId, type) {
+  const m = D.months.find(x=>x.id===mId);
+  m[type].push({id:newId(), name:'', amount:0});
+  save();
+  renderMonths();
+}
+
+function removeItem(mId, type, itemId) {
+  const m = D.months.find(x=>x.id===mId);
+  m[type] = m[type].filter(i=>i.id!==itemId);
+  save();
+  renderMonths();
+  renderSummary();
+}
+
+function addMonth() {
+  const colors = ['#6366f1','#ec4899','#14b8a6','#f97316'];
+  D.months.push({
+    id: String(newId()), label:'New Month',
+    color: colors[D.months.length % colors.length],
+    income:[], costs:[]
+  });
+  save();
+  renderCashFlow();
+}
+
+// ── PLANNER ──────────────────────────────────────────────────────────────
+function renderPlanner() {
+  document.getElementById('adSpend').value = D.adSpend;
+  document.getElementById('clientValue').value = D.clientValue;
+  document.getElementById('agencyCut').value = D.agencyCut;
+  renderBE();
+}
+
+function updatePlanner() {
+  D.adSpend = parseFloat(document.getElementById('adSpend').value)||0;
+  D.clientValue = parseFloat(document.getElementById('clientValue').value)||0;
+  D.agencyCut = parseFloat(document.getElementById('agencyCut').value)||0;
+  save();
+  renderBE();
+}
+
+function renderBE() {
+  const el = document.getElementById('beRows');
+  el.innerHTML = [7,15,30].map(days => {
+    const spend = D.adSpend * days;
+    const net_per_sale = D.clientValue * (1 - D.agencyCut/100);
+    const needed = net_per_sale > 0 ? Math.ceil(spend / net_per_sale) : '—';
+    const rev = typeof needed === 'number' ? fmt(needed * D.clientValue) : '—';
+    return `<div class="be-row">
+      <div><div class="be-days">${days} days</div><div class="be-spend">Spend: ${fmt(spend)}</div></div>
+      <div style="text-align:right"><div class="be-clients">${needed} sale${needed!==1?'s':''} to break even</div><div class="be-rev">Revenue: ${rev}</div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── SCENARIOS ────────────────────────────────────────────────────────────
+function renderScenarios() {
+  const july = D.months.find(m=>m.id==='jul');
+  const base = july ? net(july) : 0;
+
+  const scenEl = document.getElementById('scenRows');
+  scenEl.innerHTML = [0,1,2,3].map(sales => {
+    const extra = sales * D.clientValue;
+    const agencyAmt = (extra * D.agencyCut) / 100;
+    const total = base + extra - agencyAmt;
+    const isGood = total>=1000, isOk = total>=500;
+    const col = isGood?'var(--green)':isOk?'var(--amber)':'var(--red)';
+    const bg  = isGood?'#052e16':isOk?'#1c1400':'#1f0a10';
+    return `<div class="scen-row">
+      <div>
+        <div class="scen-sales">${sales} sale${sales!==1?'s':''}</div>
+        ${sales>0?`<div class="scen-detail">+${fmt(extra)} in · -${fmt(agencyAmt)} agency</div>`:''}
+      </div>
+      <span class="scen-amt" style="color:${col};background:${bg}">${total>=0?'+':''}${fmt(total)}</span>
+    </div>`;
+  }).join('');
+
+  const barEl = document.getElementById('barChart');
+  const maxAbs = Math.max(...D.months.map(m=>Math.abs(net(m))),1);
+  barEl.innerHTML = D.months.map(m => {
+    const n = net(m);
+    const pct = Math.abs(n)/maxAbs*100;
+    const col = n>=0?'linear-gradient(90deg,#10b981,#34d399)':'linear-gradient(90deg,#f43f5e,#fb7185)';
+    const vc  = n>=0?'var(--green)':'var(--red)';
+    return `<div class="bar-chart-row">
+      <div class="bar-chart-labels">
+        <span class="bar-chart-name">${esc(m.label)}</span>
+        <span class="bar-chart-val" style="color:${vc}">${n>=0?'+':''}${fmt(n)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderCashFlow();
+</script>
+</body>
+</html>
